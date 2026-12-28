@@ -13,18 +13,19 @@ def plate(name,items,shadow=True):
     for a in items: spaced(d,*a)
     if shadow:
         a=im.split()[3].filter(ImageFilter.GaussianBlur(7)).point(lambda v:min(255,int(v*1.7)));s=Image.merge('RGBA',[Image.new('L',(W,H),12)]*3+[a.point(lambda v:int(v*.75))]);im=Image.alpha_composite(s,im)
-    if 'gate' in name or 'baz' in name:
+    if any(k in name for k in('wall','roofs','bazaar')):
         yy,xx=np.mgrid[0:H,0:W];g=np.clip(1-np.hypot((xx-150)/620,(yy-650)/210),0,1);g=g*g*(3-2*g)*175
         b=np.zeros((H,W,4),'uint8');b[...,:3]=(18,13,8);b[...,3]=g.astype('uint8');im=Image.alpha_composite(Image.fromarray(b,'RGBA'),im)
     im.save('build/'+name)
 fo=lambda s:ImageFont.truetype(F,s);C=(248,241,228,255);C2=(238,226,205,255)
 A='\u02bb'
-plate('t_title.png',[(W/2,52,'TOSHKENT',fo(92),22,C,True),(W/2,164,'1860-yillar',fo(38),7,C2,True)])
-plate('t_gate.png',[(74,566,'Shahar darvozasi',fo(46),2.5,C),(76,628,'O'+A+'n ikki darvozadan biri',fo(25),2,C2)])
-plate('t_baz.png',[(74,566,'Chorsu bozori',fo(46),2.5,C),(76,628,'Ko'+A+'kaldosh madrasasi yonida',fo(25),2,C2)])
-plate('t_end.png',[(W/2,292,'Eski Toshkent',fo(66),5,C,True),(W/2,392,'3D\u2019da qayta tiklash: birinchi qoralama',fo(27),2.5,C2,True)],False)
+plate('t_title.png',[(W/2,52,'TOSHKENT',fo(92),22,C,True),(W/2,164,'1870-yillar boshi',fo(38),6,C2,True)])
+plate('t_wall.png',[(74,566,'Shahar devori',fo(46),2.5,C),(76,628,'O'+A+'n ikki darvozadan biri',fo(25),2,C2)])
+plate('t_roofs.png',[(74,566,'Ko'+A+'kaldosh madrasasi',fo(46),2.5,C),(76,628,'1871\u20131872-yillarda olingan surat asosida',fo(25),2,C2)])
+plate('t_bazaar.png',[(74,566,'Toshkent bozori',fo(46),2.5,C),(76,628,'Har hunarning o'+A+'z rastasi',fo(25),2,C2)])
+plate('t_end.png',[(W/2,262,'Eski Toshkent',fo(66),5,C,True),(W/2,362,'\u201cTurkiston albomi\u201d suratlari (1871\u20131872) va',fo(26),2,C2,True),(W/2,400,'Yudjin Skaylerning \u201cTurkistan\u201d (1876) kitobi asosida',fo(26),2,C2,True),(W/2,640,'Surat: Library of Congress',fo(19),1.5,(170,160,145,255),True)],False)
 # ---- sound: wind, low drone, sparse plucked strings (all synthesised) ----
-sr=44100;T=22.5;n=int(sr*T);R=np.random.default_rng(3);t=np.arange(n)/sr
+sr=44100;T=25.0;n=int(sr*T);R=np.random.default_rng(3);t=np.arange(n)/sr
 def lp(x,fc):
     X=np.fft.rfft(x);f=np.fft.rfftfreq(len(x),1/sr);return np.fft.irfft(X/(1+(f/fc)**4),len(x))
 wind=lp(R.standard_normal(n),420);wind/=abs(wind).max();wind*=.5+.35*np.sin(2*np.pi*t/7.3)+.15*np.sin(2*np.pi*t/3.1+1)
