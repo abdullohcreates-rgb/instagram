@@ -198,7 +198,7 @@ elif which=='roofs':
         q=max(0,t-1.7);q=q*q/(q+1.2);aim(cam,(1.9-.25*q,-62.5+2.1*q,4.7+.18*q),(-1.6+.2*q,0,6.7+.12*q))
 elif which=='canal':
     # Kalkauz, 1916: houses close over the water, plank bridges, doors that open on the canal, a mill wheel, a brick mosque
-    M=materials(300);world(56,-14,sky_=1.7,sun=5.2,rot=205);bpy.context.scene.view_settings.exposure=.75;cam=camera(24);men,sit,ride,cyc=people_set(300,[1,4],[1,2,4],[1]);P=props()
+    M=materials(300);world(56,-14,sky_=1.7,sun=5.2,rot=205);bpy.context.scene.view_settings.exposure=.75;cam=camera(24);men,sit,ride,cyc=people_set(300,[1,4],[0,2],[1]);P=props()
     M['blue']=pbr('blue',[('brown_planks_03',1.4,(.30,.62,.86))],300,.012,macro=.45,rough=.7);c=lambda y:1.5*math.sin((y+1)/11);W2=1.75
     WT=canalwater(300);obj('water',mesh('water',[(-9,-14,.0),(9,-14,.0),(9,80,.0),(-9,80,.0)],[(0,1,2,3)],WT));gr=ground(M['ground'],500,.03);gr.location.z=-.9
     def house(s,y0,L,h,mat,seed,up=False,bank=0):
@@ -269,7 +269,7 @@ elif which=='canal':
     # people of the lane
     stroll(cyc,1,c(10.6)+1.5,10.45,-1,0,.42,.1).location.z=zb;folk.MOV[-1]['z']=zb-.08
     obj('m',men[4],(c(10.6)-1.0,10.95,zb-.06),.5);obj('m',men[3],(c(29.5),29.5,1.0),-.3);obj('m',men[0],(c(20)-.6,20.6,.93),1.2)
-    s_,h,L,fx,ym,a_=q[1];obj('s',sit[1],(fx+.42,ym-.55,.10),math.pi/2);s_,h,L,fx,ym,a_=q[8];obj('s',sit[2],(fx-.42,ym-1.15,.10),-math.pi/2)
+    s_,h,L,fx,ym,a_=q[1];obj('s',sit[0],(fx+.42,ym-.55,.10),math.pi/2);s_,h,L,fx,ym,a_=q[8];obj('s',sit[1],(fx-.42,ym-1.15,.10),-math.pi/2)
     for x,y,z,k,g in((c(5)-W2+.28,4.0,.18,'vase',1.1),(c(5)-W2+.55,5.6,.02,'goblet',1.6),(c(10)-2.6,11.6,.35,'basket',1.6),(c(4)+W2-.35,4.5,.15,'bucket',1),(c(10)-2.2,8.7,.12,'vase',1.5),(c(10)-2.5,9.0,.25,'vase',1.2)): obj('pr',P[k],(x,y,z),R.random()*6,(g,g,g))
     # washing on a line, and a carpet over the rail
     for i,(x,y,z,w_,h_,c_) in enumerate(((c(12.6)-.9,12.9,3.0,.8,1.0,(.62,.58,.50)),(c(12.6)+.1,12.9,2.92,.65,.8,(.18,.26,.40)),(c(12.6)+.95,12.9,2.98,.7,1.05,(.45,.14,.09)))):

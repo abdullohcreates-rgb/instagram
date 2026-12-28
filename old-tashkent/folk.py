@@ -101,16 +101,19 @@ def folk(name,pose,robe,wrap,skin,shoe,shirt,sash,hair,old=.3,seed=0,hat='turban
         if n.startswith(('foot','toe','lowerleg02')):
             for i,w in q: ftw[i]+=w
     bf=B['G']['body'];V,F=sub(P,[f for f in bf if min(lab[i] for i in f)>.25]);add(V,F,skin)
-    N=normals(P,bf);V,F=sub(P+N*.010,[f for f in bf if min(ftw[i] for i in f)>.4]);V[:,2]=np.maximum(V[:,2],-.01);add(V,F,shoe)
+    N=normals(P,bf);V,F=sub(P+N*.013,[f for f in bf if min(ftw[i] for i in f)>.4]);V=smooth(V,F,14);V=V+normals(V,F)*.009;   # soft leather boots
+    V[:,2]=np.maximum(V[:,2],-.01);add(V,F,shoe)
     for g in('helper-l-eye','helper-r-eye'):
         V,F=sub(P,B['G'][g]);c=V.mean(0);d=(V-c)/np.linalg.norm(V-c,axis=1)[:,None]
         add(V,[f for f in F if d[list(f)].mean(0)[1]>-.90],shirt);iris=[f for f in F if d[list(f)].mean(0)[1]<=-.90]
         if iris: add(V,iris,shoe)
     # robe: tights helper blown up for torso and arms, skirt helper with folds below the sash
-    tg=B['G']['helper-tights'];hip=neck[2]*.62;arm=np.zeros(len(P));leg=np.zeros(len(P))
+    tg=B['G']['helper-tights'];hip=neck[2]*.62;arm=np.zeros(len(P));fore=np.zeros(len(P));leg=np.zeros(len(P))
     for n,q in W.items():
         if n.startswith(('upperarm','lowerarm','wrist','finger','metacarpal','shoulder')):
             for i,w in q: arm[i]+=w
+        if n.startswith(('lowerarm','wrist')):
+            for i,w in q: fore[i]+=w
         if n.startswith(('upperleg','lowerleg','foot','toe')):
             for i,w in q: leg[i]+=w
         if n.startswith(('head','neck02','neck03')):
@@ -118,9 +121,9 @@ def folk(name,pose,robe,wrap,skin,shoe,shirt,sash,hair,old=.3,seed=0,hat='turban
     keep=[f for f in tg if min(arm[i] for i in f)>-.6 and max(leg[i] for i in f)<.75]
     def vn(f): c0=P0[list(f)].mean(0);h0=c0[2]-(P0[nk][:,2].mean()-.27);return h0>0 and c0[1]<.02 and abs(c0[0])<.012+.30*h0
     nk=sorted({i for f in B['G']['joint-neck'] for i in f});V,F=sub(P+normals(P,tg)*.007,[f for f in tg if P0[list(f)].mean(0)[2]>P0[nk][:,2].mean()-.34 and min(arm[i] for i in f)>-.9 and max(arm[i] for i in f)<.6]);add(V,F,shirt);keep=[f for f in keep if not vn(f)]
-    V,F=sub(P,keep);V=smooth(V,F,3);a=np.array([arm[i] for i in sorted({i for f in keep for i in f})]);n=normals(V,F)
+    V,F=sub(P,keep);V=smooth(V,F,3);a=np.array([fore[i] for i in sorted({i for f in keep for i in f})]);n=normals(V,F)
     fold=np.array([noise.noise(Vector((p[0]*9+seed,p[1]*9,p[2]*14)))+.6*noise.noise(Vector((p[0]*22,p[1]*22+seed,p[2]*30))) for p in V])
-    V=V+n*(.026+.022*np.clip(a,0,1)+.013*fold)[:,None];add(V,F,robe)
+    V=V+n*(.020+.024*np.clip(a,0,1)+.013*fold)[:,None];add(V,F,robe)
     V,F=sub(P,B['G']['helper-skirt']);zt=V[:,2].max();V=smooth(V,F,2);c=np.array([V[:,0].mean(),V[:,1].mean()]);t=np.clip((zt-V[:,2])/(zt-.12),0,1);an=np.arctan2(V[:,1]-c[1],V[:,0]-c[0])
     fo=np.sin(an*9+seed+1.6*np.sin(an*2+seed))*.055*t+np.array([noise.noise(Vector((math.cos(q)*3+seed,math.sin(q)*3,z*3))) for q,z in zip(an,V[:,2])])*.10*t
     k=1.10+.02*t+fo;V[:,0]=c[0]+(V[:,0]-c[0])*k;V[:,1]=c[1]+(V[:,1]-c[1])*k;V[:,2]=np.maximum(V[:,2],.10+.03*np.sin(an*5));add(V,F,robe)
@@ -142,8 +145,18 @@ def folk(name,pose,robe,wrap,skin,shoe,shirt,sash,hair,old=.3,seed=0,hat='turban
             for i in range(m_):
                 for j in range(9): i2,j2=(i+1)%m_,(j+1)%9;f.append((b_+i*9+j,b_+i2*9+j,b_+i2*9+j2,b_+i*9+j2))
         add(np.array(v),f,wrap)
-    v,f=[],[];h_=.15 if hat=='turban' else .125
-    lathe(v,f,[(1.03,.045),(1.04,.075),(.98,h_*.8),(.72,h_),(.1,h_+.012)],cx,cy,eye[2],28,hr+.004,(hr+.004)*1.16);add(np.array(v),f,capm or wrap)
+    v,f=[],[]
+    if hat=='turban': lathe(v,f,[(1.03,.045),(1.04,.075),(.98,.12),(.72,.15),(.1,.162)],cx,cy,eye[2],28,hr+.004,(hr+.004)*1.16);add(np.array(v),f,capm or wrap)
+    else:     # doppi: a low stiff cap fitted to the head, a white almond on each side
+        u=hd[hd[:,2]>eye[2]+.055];cx,cy=(u[:,0].max()+u[:,0].min())/2,(u[:,1].max()+u[:,1].min())/2;rx,ry=(u[:,0].max()-u[:,0].min())/2+.007,(u[:,1].max()-u[:,1].min())/2+.007;zt=top-eye[2]+.012;z1=.058
+        pr=[(1.0,z1),(1.03,z1+.004),(1.02,z1+.012),(1.0,zt-.030),(.95,zt-.013),(.80,zt-.003),(.45,zt+.004),(.05,zt+.006)];lathe(v,f,pr,cx,cy,eye[2],40,rx,ry);add(np.array(v),f,capm or wrap)
+        v,f=[],[];hz=(zt-.030-z1)/2
+        for k in range(8):
+            b_=len(v);n_=12
+            for q_ in range(n_):
+                g_=2*math.pi*q_/n_;big=k%2==0;du=(.20 if big else .10)*math.cos(g_)*(1-.5*max(0,math.sin(g_)));dz=(.62 if big else .34)*hz*math.sin(g_);a_=math.pi/4*k+du;v.append((cx+rx*1.035*math.cos(a_),cy+ry*1.035*math.sin(a_),eye[2]+z1+.008+hz+dz))
+            f.append(tuple(range(b_,b_+n_)))
+        add(np.array(v),f,wrap,False)
     if hat=='turban' and R.random()<.6:   # loose end down the back
         v,f=[],[];box(v,f,cx-.03,cy+.105,eye[2]-.20,cx+.035,cy+.118,eye[2]+.07,.0);add(np.array(v),f,wrap)
     # hair, beard and brows as thin strands rooted on the face
